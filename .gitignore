@@ -1,0 +1,9 @@
+﻿# بيانات حساسة / محلية - لا ترفع
+.env
+node_modules/
+data/
+*.log
+*.tmp
+# ملفات المنهج يضيفها الطالب محلياً (تتغير كل سنة)
+course-files/*
+!course-files/README.txt

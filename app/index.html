@@ -1,0 +1,188 @@
+﻿<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>مساعد مودل الأقصى</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <style>
+    :root{--bg:#f6fbfa;--card:#ffffff;--ink:#133;--muted:#5b7070;--accent:#0f766e;--accent2:#115e59;--danger:#b91c1c;--warn:#b45309;--ok:#15803d;--line:#d9e7e5;--chip:#ecf7f5}
+    *{box-sizing:border-box} body{margin:0;font-family:Tahoma,Arial,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);}
+    header{position:sticky;top:0;background:linear-gradient(135deg,var(--accent),#0b5f58);color:#fff;padding:14px 16px 12px;z-index:5;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+    header h1{margin:0;font-size:20px} header p{margin:4px 0 0;font-size:12px;opacity:.92}
+    .wrap{max-width:980px;margin:0 auto;padding:12px 12px 90px}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+    .tab{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 12px;border-radius:999px;font-size:14px;cursor:pointer}
+    .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .space{justify-content:space-between}
+    .muted{color:var(--muted);font-size:13px}
+    .btn{background:var(--accent);color:#fff;border:none;padding:10px 14px;border-radius:10px;font-size:14px;cursor:pointer}
+    .btn:hover{background:var(--accent2)}
+    .btn.secondary{background:#eef6f5;color:var(--accent);border:1px solid #cfe3e0}
+    .btn.warn{background:#fff7ed;color:var(--warn);border:1px solid #fed7aa}
+    .btn.small{padding:7px 10px;font-size:12px;border-radius:8px}
+    .pill{display:inline-block;padding:4px 9px;border-radius:999px;font-size:12px;background:var(--chip);color:var(--accent);border:1px solid #d6ece8}
+    .pill.exam{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+    .pill.assignment{background:#fff7ed;color:#b45309;border-color:#fed7aa}
+    .pill.content{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+    .status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+    .stat{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fbfefd}
+    .stat .k{font-size:12px;color:var(--muted)} .stat .v{margin-top:4px;font-weight:700;font-size:14px;word-break:break-word}
+    .ok{color:var(--ok)} .bad{color:var(--danger)}
+    .event{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fff}
+    .event h3{margin:0 0 6px;font-size:16px;line-height:1.5}
+    .meta{font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+    .event .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .answer{white-space:pre-wrap;background:#f8faf9;border:1px solid var(--line);padding:10px;border-radius:10px;margin-top:10px;font-size:14px;line-height:1.8}
+    textarea,input[type="text"]{width:100%;padding:11px 12px;border:1px solid #cfdedd;border-radius:10px;font-size:14px;font-family:inherit;background:#fff}
+    textarea{min-height:130px;resize:vertical;line-height:1.7}
+    label{display:block;margin:8px 0 6px;font-size:13px;color:var(--muted)}
+    .banner{padding:10px 12px;border-radius:10px;margin-bottom:10px;font-size:14px}
+    .banner.warn{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412}
+    .banner.ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
+    .hidden{display:none !important}
+    .smallnote{font-size:12px;color:var(--muted);line-height:1.7}
+    footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffd8;border-top:1px solid var(--line);backdrop-filter:blur(6px);padding:10px 12px}
+    footer .inner{max-width:980px;margin:0 auto;display:flex;gap:8px;align-items:center;justify-content:space-between}
+    #toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;z-index:20;max-width:90vw;display:none}
+    a{color:var(--accent)}
+    @media (max-width:600px){ header h1{font-size:18px} .btn{padding:10px 12px} }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>مساعد مودل الأقصى</h1>
+    <p>يتابع الاختبارات والواجبات والمحتوى الجديد — ويحل عند طلبك</p>
+  </header>
+  <div class="wrap">
+    <div id="setupBanner" class="banner warn hidden"></div>
+    <div class="tabs">
+      <button class="tab active" data-tab="events">الأحداث والتنبيهات</button>
+      <button class="tab" data-tab="solve">حل سؤال / من منهج</button>
+      <button class="tab" data-tab="library">ملفات المنهج</button>
+      <button class="tab" data-tab="settings">الإعدادات والحالة</button>
+    </div>
+
+    <section id="tab-events">
+      <div class="card">
+        <div class="row space">
+          <div>
+            <div style="font-weight:700">الأحداث القادمة من المودل</div>
+            <div class="muted" id="lastPoll">آخر فحص: —</div>
+          </div>
+          <div class="row">
+            <button class="btn secondary small" id="btnPoll">فحص الآن</button>
+            <button class="btn small" id="btnNotify">تفعيل الإشعارات</button>
+          </div>
+        </div>
+      </div>
+      <div id="eventsList" class="card">
+        <div class="muted">جارٍ التحميل...</div>
+      </div>
+    </section>
+
+    <section id="tab-solve" class="hidden">
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:6px">اسأل المساعد / حل من المنهج</div>
+        <div class="muted">الصق السؤال أو نص من المنهج، وسيحله لك المساعد (بحسب إعداد مفتاح الـ AI على الخادم).</div>
+        <label>سياق (اختياري: اسم المساق/الموضوع)</label>
+        <input type="text" id="solveContext" placeholder="مثال: مقدمة في قواعد البيانات" />
+        <label>السؤال أو نص المنهج</label>
+        <textarea id="solveText" placeholder="اكتب السؤال هنا... أو الصق جزءاً من المنهج واطلب: لخصه / استخرج أسئلة متوقعة / حل هذه الأسئلة"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="btnSolveText">حل / شرح</button>
+          <button class="btn secondary" id="btnSolveSummary">لخّص وطلع أسئلة</button>
+          <span class="muted" id="solveStatus"></span>
+        </div>
+        <div id="solveAnswer" class="answer hidden"></div>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:6px">حل من ملف نصي</div>
+        <div class="muted">ارفع ملف نصي (.txt/.md/.csv/.html). لملفات PDF/DOCX انسخ النص والصقه بالأعلى (الاستخراج التلقائي يتطلب أدوات إضافية على الخادم).</div>
+        <label>اختر ملف</label>
+        <input type="file" id="solveFile" accept=".txt,.md,.csv,.json,.html,.htm" />
+        <label>ماذا تريد من الملف؟</label>
+        <input type="text" id="solveFilePrompt" placeholder="مثال: حل الأسئلة الموجودة في الملف" />
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="btnSolveFile">أرسل الملف للحل</button>
+          <span class="muted" id="solveFileStatus"></span>
+        </div>
+        <div id="solveFileAnswer" class="answer hidden"></div>
+      </div>
+    </section>
+
+    <section id="tab-library" class="hidden">
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:6px">ملفات المنهج الجامعية (تضيفها أنت كل سنة)</div>
+        <div class="smallnote">
+          ارفع هنا محاضرات/شرائح/كتب المساقات (PDF، DOCX، PPTX، TXT، MD، HTML). يتم استخراج النص وحفظه محلياً في <code>moodle-assistant/course-files/</code>، ويستخدمه المساعد تلقائياً عندما تطلب الحل أو المراجعة من المنهج.
+        </div>
+        <label>المساق أو المجلد (اختياري، مثال: قواعد-بيانات)</label>
+        <input type="text" id="libFolder" placeholder="اتركه فارغاً أو اكتب اسم المساق" />
+        <label>اختر ملفات (يمكن اختيار أكثر من ملف)</label>
+        <input type="file" id="libFiles" multiple accept=".pdf,.docx,.pptx,.txt,.md,.csv,.json,.html,.htm" />
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="btnLibUpload">رفع وإضافة للمنهج</button>
+          <button class="btn secondary" id="btnLibReindex">إعادة فهرسة الملفات الموجودة</button>
+          <span class="muted" id="libStatus"></span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row space">
+          <div style="font-weight:700">الملفات المفهرسة</div>
+          <button class="btn secondary small" id="btnLibRefresh">تحديث</button>
+        </div>
+        <div id="libList" class="smallnote" style="margin-top:8px">جارٍ التحميل...</div>
+      </div>
+    </section>
+
+    <section id="tab-settings" class="hidden">
+      <div class="card">
+        <div class="row space">
+          <div style="font-weight:700">حالة الاتصال</div>
+          <button class="btn secondary small" id="btnRefreshStatus">تحديث</button>
+        </div>
+        <div class="status-grid" style="margin-top:10px" id="statusGrid"></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn small" id="btnTestMoodle">اختبار اتصال المودل</button>
+          <span class="muted" id="testMoodleResult"></span>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:6px">إعدادات</div>
+        <label><input type="checkbox" id="autoSolve"> حل تلقائي للاختبارات الجديدة (تجريبي — الافتراضي: إيقاف، الأفضل أن تطلب الحل بأمر)</label>
+        <label>فحص المودل كل (دقائق)</label>
+        <input type="text" id="pollMinutes" value="5" style="max-width:120px" />
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="btnSaveSettings">حفظ الإعدادات</button>
+          <span class="muted" id="settingsStatus"></span>
+        </div>
+        <p class="smallnote" style="margin-top:10px">ملاحظة: الإشعارات (Push) على الهاتف تعمل عندما يكون الخادم متاحاً عبر HTTPS (أو localhost). إن شغّلته على جهازك فقط، افتح التطبيق من هاتفك على نفس الشبكة وستصلك التنبيهات أثناء فتح التطبيق، ويمكنك تفعيل إشعارات المتصفح إن كان الاتصال آمناً.</p>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:6px">عن هذا المساعد</div>
+        <div class="smallnote">
+          - يقرأ أحداث المودل (اختبارات/واجبات/محتوى) عبر Moodle Web Service.<br>
+          - يخزّن بيانات الدخول في ملف <code>.env</code> على الخادم فقط (لا تُرفع للمتصفح).<br>
+          - عند وصول اختبار: يصلك إشعار وفيه زر "حلّه الآن" أو "أنا بحلّه".<br>
+          - ميزة "الحل" تستخدم موديل AI تضبطه أنت بمفتاحك (OpenAI أو أي مزود متوافق).
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <div class="inner">
+      <span class="muted" id="footerStatus">جاهز</span>
+      <span class="muted" id="clock"></span>
+    </div>
+  </footer>
+  <div id="toast"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
