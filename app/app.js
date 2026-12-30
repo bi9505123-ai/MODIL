@@ -10,11 +10,13 @@ const state = { events: [], status: null };
 
 function getPin(){ return localStorage.getItem('moodle_pin') || ''; }
 function setPin(p){ localStorage.setItem('moodle_pin', p||''); }
+function isNativeApp(){ return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }
 function getApiBase(){
   const saved = localStorage.getItem('moodle_api_base');
   if(saved !== null) return saved;
   // If frontend is published on GitHub Pages, talk to the user's local server by default
   if(location.hostname.endsWith('github.io')) return 'http://localhost:3210';
+  if(isNativeApp()) return 'http://10.0.2.2:3210';
   return '';
 }
 async function api(path, opts={}){
@@ -58,6 +60,7 @@ async function loadStatus(){
     item('عدد الأحداث/الاشتراكات', `${s.counts.events} / ${s.counts.subs} اشتراك`),
   ].join('');
   $('#autoSolve').checked = !!s.settings?.autoSolve;
+  $('#autoSyncCourseFiles').checked = s.settings?.autoSyncCourseFiles !== false;
   $('#pollMinutes').value = s.settings?.pollMinutes || 5;
   $('#apiBase').value = getApiBase();
   try {
@@ -123,6 +126,11 @@ async function loadEvents(){
     </div>`;
   }).join('');
 
+  if(isNativeApp() && !localStorage.getItem('moodle_api_base')){
+    const b = $('#setupBanner');
+    b.classList.remove('hidden');
+    b.innerHTML = '📱 <b>تطبيق أندرويد:</b> افتح «الإعدادات والحالة» وأدخل <b>رابط الخادم</b> (مثال: <code>http://192.168.1.5:3210</code> لجهاز الكمبيوتر على نفس الـ Wi-Fi) ثم اضغط «حفظ الإعدادات».';
+  }
   // deep link to hash
   if(location.hash.startsWith('#event-')){
     const el = document.querySelector(location.hash);
@@ -226,6 +234,7 @@ $('#aiProvider').addEventListener('change', ()=>{
 $('#btnSaveSettings').addEventListener('click', async ()=>{
   const body = {
     autoSolve: $('#autoSolve').checked,
+    autoSyncCourseFiles: $('#autoSyncCourseFiles').checked,
     pollMinutes: Number($('#pollMinutes').value || 5)
   };
   const apiBase = $('#apiBase').value.trim().replace(/\/+$/, '');
@@ -265,7 +274,36 @@ function urlBase64ToUint8Array(base64String) {
 }
 $('#btnNotify').addEventListener('click', registerPush);
 
-// course-file library
+// course-file library + Moodle auto-sync
+async function populateCourseSelect(){
+  const sel = $('#syncCourse');
+  if(!sel) return;
+  const courses = new Map();
+  for(const ev of state.events){ if(ev.courseid) courses.set(String(ev.courseid), ev.coursename || ('مساق '+ev.courseid)); }
+  const prev = sel.value;
+  sel.innerHTML = Array.from(courses.entries()).map(([id,name])=>`<option value="${esc(id)}">${esc(name)}</option>`).join('');
+  if(prev && courses.has(prev)) sel.value = prev;
+}
+async function doSyncCourse(cid){
+  $('#syncStatus').textContent='جارٍ جلب ملفات المساق من المودل...';
+  const r = await api('/api/sync-course', { method:'POST', body: JSON.stringify({courseid:cid}) });
+  if(r.ok){
+    const x=r.result;
+    $('#syncStatus').textContent=`تم: ${x.resourcesFound} ملف بالمودل، +${x.downloaded} جديد، ${x.skipped} محفوظ`;
+    toast(`تم جلب ${x.downloaded} ملف جديد`);
+    loadLibrary();
+  } else {
+    $('#syncStatus').textContent='فشل: '+(r.error||'');
+    toast('فشل جلب الملفات');
+  }
+}
+$('#btnSyncCourse')?.addEventListener('click', ()=>{ const cid=$('#syncCourse').value; if(cid) doSyncCourse(cid); else toast('لا توجد مساقات'); });
+$('#btnSyncAll')?.addEventListener('click', async ()=>{
+  const ids = Array.from(new Set(state.events.map(e=>e.courseid).filter(Boolean)));
+  if(!ids.length){ toast('لا توجد مساقات'); return; }
+  for(const cid of ids) await doSyncCourse(cid);
+});
+
 async function loadLibrary(){
   const r = await api('/api/library');
   const box = $('#libList');
@@ -317,6 +355,7 @@ setInterval(()=>{ $('#clock').textContent = new Date().toLocaleString('ar-EG'); 
   try { await navigator.serviceWorker?.register('./sw.js'); } catch {}
   await loadStatus();
   await loadEvents();
+  populateCourseSelect();
   // auto refresh events every 2 min while open
   setInterval(loadEvents, 120000);
   // handle action from notification query

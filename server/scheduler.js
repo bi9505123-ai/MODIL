@@ -2,6 +2,21 @@
 import { loadDb, saveDb, markNotified, wasNotified } from './store.js';
 import { sendPushToAll } from './push.js';
 import { solveWithAI } from './ai.js';
+import { syncCourseFiles } from './moodle-sync.js';
+
+const syncing = new Set();
+function backgroundSync(courseid) {
+  if (!courseid || syncing.has(courseid)) return;
+  syncing.add(courseid);
+  setTimeout(async () => {
+    try {
+      const r = await syncCourseFiles(courseid, { maxFiles: 15 });
+      console.log(`[sync] course ${courseid}: +${r.downloaded} new, ${r.skipped} cached`);
+    } catch (e) {
+      console.error(`[sync] course ${courseid} failed:`, e.message);
+    } finally { syncing.delete(courseid); }
+  }, 1000);
+}
 
 let timer = null;
 let running = false;
@@ -31,6 +46,9 @@ export async function pollOnce() {
 
     for (const ev of fresh) {
       await notifyForEvent(db, ev, 'new');
+      if (db.settings?.autoSyncCourseFiles !== false && (isExamOrQuiz(ev) || isAssignment(ev))) {
+        backgroundSync(ev.courseid);
+      }
     }
 
     const now = Math.floor(Date.now() / 1000);

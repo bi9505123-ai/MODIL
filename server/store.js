@@ -14,6 +14,7 @@ const defaultDb = () => ({
   pushSubs: [],          // web push subscriptions
   settings: {
     autoSolve: false,    // default off: user chooses to solve
+    autoSyncCourseFiles: true, // download professor's Moodle files automatically
     pollMinutes: 5,
     notifyBeforeMinutes: [1440, 120, 30] // 24h, 2h, 30m
   },

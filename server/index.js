@@ -10,6 +10,7 @@ import { solveWithAI, aiConfigured, readTextFileIfAny } from './ai.js';
 import { getAiSettings, saveAiSettings } from './ai-config.js';
 import { isExamOrQuiz, isAssignment } from './moodle.js';
 import { listFiles, addFile, removeFile, reindex, search as searchLibrary } from './library.js';
+import { syncCourseFiles, getSyncStatus } from './moodle-sync.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -106,6 +107,17 @@ app.post('/api/library/search', requirePin, (req, res) => {
   const q = req.body?.q || '';
   res.json({ ok: true, hits: searchLibrary(q, 5) });
 });
+app.get('/api/sync-status', requirePin, (req, res) => {
+  res.json({ ok: true, sync: getSyncStatus() });
+});
+app.post('/api/sync-course', requirePin, async (req, res) => {
+  try {
+    const { courseid, force } = req.body || {};
+    if (!courseid) return res.status(400).json({ ok: false, error: 'courseid required' });
+    const result = await syncCourseFiles(courseid, { force: !!force });
+    res.json({ ok: true, result });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
 
 function mask(s) { if (!s) return s; return s.length <= 3 ? '***' : s.slice(0,2) + '***' + s.slice(-1); }
 
@@ -143,9 +155,17 @@ app.post('/api/solve', requirePin, async (req, res) => {
     const db = loadDb();
     let q = question || '';
     let ctx = context || '';
+    let syncInfo = null;
     if (eventId && db.events[String(eventId)]) {
       const ev = db.events[String(eventId)];
       ctx = ctx || ev.coursename || '';
+      // Auto-pull professor's lecture materials from Moodle for this course (cached)
+      if (ev.courseid && db.settings?.autoSyncCourseFiles !== false) {
+        try {
+          syncInfo = await syncCourseFiles(ev.courseid);
+          console.log('[sync] course', ev.courseid, 'downloaded', syncInfo.downloaded, 'skipped', syncInfo.skipped);
+        } catch (e) { console.error('[sync] failed:', e.message); }
+      }
       if (!q) {
         q = `المطلوب: ساعدني في حل/التحضير لهذا العنصر.\nالعنوان: ${ev.name}\nالنوع: ${ev.modulename || ev.eventtype}\nالمساق: ${ev.coursename || ''}\nالموعد: ${ev.timestart ? new Date(ev.timestart*1000).toLocaleString('ar-EG') : 'غير محدد'}\nالوصف: ${ev.description || 'لا يوجد وصف'}\nالرابط: ${ev.url || ''}\n\nإذا كان اختباراً: أعطني مراجعة مركزة + أسئلة متوقعة مع إجاباتها بناءً على اسم/وصف المساق. إذا كانت المعلومات ناقصة اطلب مني إرسال المنهج/الأسئلة.`;
       }
@@ -156,7 +176,7 @@ app.post('/api/solve', requirePin, async (req, res) => {
       db.solves[String(eventId)] = { status: result.ok ? 'done' : 'needs_config', answer: result.answer, createdAt: new Date().toISOString(), mode: 'manual' };
       saveDb(db);
     }
-    res.json(result);
+    res.json({ ...result, sync: syncInfo });
   } catch (e) {
     res.status(500).json({ ok: false, error: e.message });
   }
@@ -211,8 +231,9 @@ app.get('/api/vapid-public-key', (req, res) => {
 
 app.post('/api/settings', requirePin, (req, res) => {
   const db = loadDb();
-  const { autoSolve, pollMinutes, notifyBeforeMinutes } = req.body || {};
+  const { autoSolve, autoSyncCourseFiles, pollMinutes, notifyBeforeMinutes } = req.body || {};
   if (typeof autoSolve === 'boolean') db.settings.autoSolve = autoSolve;
+  if (typeof autoSyncCourseFiles === 'boolean') db.settings.autoSyncCourseFiles = autoSyncCourseFiles;
   if (pollMinutes) db.settings.pollMinutes = Math.max(1, Number(pollMinutes));
   if (Array.isArray(notifyBeforeMinutes)) db.settings.notifyBeforeMinutes = notifyBeforeMinutes.map(Number).filter(n=>n>0);
   saveDb(db);

@@ -20,7 +20,7 @@ const COOKIE_FILE = path.join(DATA_DIR, 'moodle-cookies.txt');
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const DEFAULT_SERVICE = process.env.MOODLE_SERVICE || 'moodle_mobile_app';
 
-function baseUrl() {
+export function baseUrl() {
   return (process.env.MOODLE_URL || 'https://moodle.alaqsa.edu.ps').replace(/\/+$/, '');
 }
 
@@ -41,7 +41,7 @@ function clean(s) {
     .trim();
 }
 
-async function curl(args) {
+export async function curl(args) {
   const full = ['-s', '-L', '--max-time', '45', '-A', UA, '-b', COOKIE_FILE, '-c', COOKIE_FILE, ...args];
   const { stdout } = await execFileAsync(curlBin(), full, { maxBuffer: 20 * 1024 * 1024, windowsHide: true });
   return stdout;
@@ -74,7 +74,7 @@ function normalizeEvents(events) {
 
 let sesskeyCache = { key: null, ts: 0 };
 
-async function ensureSession() {
+export async function ensureSession() {
   if (sesskeyCache.key && (Date.now() - sesskeyCache.ts) < 20 * 60 * 1000) {
     return sesskeyCache.key;
   }

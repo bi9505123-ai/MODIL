@@ -1,0 +1,12 @@
+﻿{
+  "appId": "ps.edu.alaqsa.moodleassistant",
+  "appName": "مساعد مودل الأقصى",
+  "webDir": "../app",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

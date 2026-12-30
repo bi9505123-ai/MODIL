@@ -117,7 +117,18 @@
 
     <section id="tab-library" class="hidden">
       <div class="card">
-        <div style="font-weight:700;margin-bottom:6px">ملفات المنهج الجامعية (تضيفها أنت كل سنة)</div>
+        <div style="font-weight:700;margin-bottom:6px">📥 جلب ملفات الدكتور من المودل تلقائياً</div>
+        <div class="smallnote">بدون ما ترفع شي يدوياً: المساعد يفتح صفحات مساقاتك على المودل ويُنزّل الملفات/الكتب/الشرائح التي نزلها الدكتور ويستخرج منها النص، ثم يستخدمها ليفهم مطلوب الاختبار ويجهّز لك المراجعة. تُحفظ في <code>course-files/auto/</code>.</div>
+        <label>المساق</label>
+        <select id="syncCourse" style="width:100%;padding:10px;border:1px solid #cfdedd;border-radius:10px;font-size:14px"></select>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="btnSyncCourse">جلب ملفات هذا المساق</button>
+          <button class="btn secondary" id="btnSyncAll">جلب كل المساقات</button>
+          <span class="muted" id="syncStatus"></span>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:6px">ملفات المنهج الجامعية (تقدر تضيفها أنت أيضاً كل سنة)</div>
         <div class="smallnote">
           ارفع هنا محاضرات/شرائح/كتب المساقات (PDF، DOCX، PPTX، TXT، MD، HTML). يتم استخراج النص وحفظه محلياً في <code>moodle-assistant/course-files/</code>، ويستخدمه المساعد تلقائياً عندما تطلب الحل أو المراجعة من المنهج.
         </div>
@@ -176,6 +187,7 @@
       <div class="card">
         <div style="font-weight:700;margin-bottom:6px">إعدادات</div>
         <label><input type="checkbox" id="autoSolve"> حل تلقائي للاختبارات الجديدة (تجريبي — الافتراضي: إيقاف، الأفضل أن تطلب الحل بأمر)</label>
+        <label><input type="checkbox" id="autoSyncCourseFiles" checked> جلب ملفات الدكتور من المودل تلقائياً عند ظهور اختبار/واجب (يُخزّن محلياً)</label>
         <label>رابط الخادم (اتركه فارغاً إذا التطبيق من نفس الخادم؛ أو ضع رابط خادمك إن استضفت الواجهة في موقع آخر)</label>
         <input type="text" id="apiBase" placeholder="مثال: https://my-server.example.com" />
         <label>فحص المودل كل (دقائق)</label>
