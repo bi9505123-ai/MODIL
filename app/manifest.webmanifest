@@ -1,8 +1,8 @@
 ﻿{
   "name": "مساعد مودل الأقصى",
   "short_name": "مودل الأقصى",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#f6fbfa",
   "theme_color": "#0f766e",
@@ -10,6 +10,6 @@
   "lang": "ar",
   "description": "مساعد شخصي لمتابعة اختبارات وواجبات مودل جامعة الأقصى مع تنبيهات وحل بالذكاء الاصطناعي.",
   "icons": [
-    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }

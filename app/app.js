@@ -10,16 +10,23 @@ const state = { events: [], status: null };
 
 function getPin(){ return localStorage.getItem('moodle_pin') || ''; }
 function setPin(p){ localStorage.setItem('moodle_pin', p||''); }
+function getApiBase(){
+  const saved = localStorage.getItem('moodle_api_base');
+  if(saved !== null) return saved;
+  // If frontend is published on GitHub Pages, talk to the user's local server by default
+  if(location.hostname.endsWith('github.io')) return 'http://localhost:3210';
+  return '';
+}
 async function api(path, opts={}){
   const headers = { 'Content-Type': 'application/json', ...(opts.headers||{}) };
   const pin = getPin(); if(pin) headers['x-app-pin'] = pin;
-  const res = await fetch(path, { ...opts, headers });
+  const res = await fetch(getApiBase() + path, { ...opts, headers });
   const data = await res.json().catch(()=>({ok:false,error:'bad json'}));
   if(res.status === 401){
     const p = prompt('أدخل PIN التطبيق (إن وُجد):') || '';
     setPin(p);
     headers['x-app-pin']=p;
-    const res2 = await fetch(path, { ...opts, headers });
+    const res2 = await fetch(getApiBase() + path, { ...opts, headers });
     return res2.json();
   }
   return data;
@@ -44,7 +51,7 @@ async function loadStatus(){
     item('رابط المودل', s.moodleUrl),
     item('حساب المودل', s.moodleUser || 'غير مضبوط', !!s.moodleUser),
     item('كلمة المرور', s.hasMoodlePassword ? 'مضبوطة (مخفية)' : 'غير مضبوطة', s.hasMoodlePassword),
-    item('مفتاح AI', s.aiConfigured ? 'جاهز' : 'غير مضبوط (الحل اليدوي سيعطي رسالة ضبط)', s.aiConfigured),
+    item('مفتاح AI', s.aiConfigured ? `جاهز (${s.aiProvider || 'AI'})` : 'غير مضبوط (وضع المراجعة المحلي)', s.aiConfigured),
     item('إشعارات Push', s.vapidConfigured ? 'مفعّلة (VAPID جاهز)' : 'غير مفعّلة (اختياري)', s.vapidConfigured),
     item('آخر فحص', s.lastPollAt ? new Date(s.lastPollAt).toLocaleString('ar-EG') : 'لم يتم بعد'),
     item('آخر خطأ', s.lastError || 'لا يوجد', s.lastError ? false : true),
@@ -52,6 +59,18 @@ async function loadStatus(){
   ].join('');
   $('#autoSolve').checked = !!s.settings?.autoSolve;
   $('#pollMinutes').value = s.settings?.pollMinutes || 5;
+  $('#apiBase').value = getApiBase();
+  try {
+    const ai = await api('/api/ai-config');
+    if(ai.ok){
+      $('#aiProvider').value = ai.settings.provider || 'gemini';
+      $('#aiKey').value = ai.settings.apiKey || '';
+      $('#aiKey').placeholder = ai.settings.apiKey ? ('محفوظ: ' + ai.settings.apiKey) : 'AIza... أو sk-... أو gsk_...';
+      $('#aiModel').value = ai.settings.model || '';
+      $('#aiBaseUrl').value = ai.settings.baseUrl || '';
+      $('#aiStatus').textContent = ai.hasKey ? '✅ مفعّل' : 'بدون مفتاح (وضع مراجعة محلي)';
+    }
+  } catch {}
   $('#lastPoll').textContent = 'آخر فحص: ' + (s.lastPollAt ? new Date(s.lastPollAt).toLocaleString('ar-EG') : 'لم يتم بعد') + (s.lastError ? ` — خطأ: ${s.lastError}` : '');
   // banner
   const banner = $('#setupBanner');
@@ -64,7 +83,7 @@ async function loadStatus(){
     banner.classList.remove('hidden');
     banner.classList.remove('warn');
     banner.classList.add('ok');
-    banner.innerHTML = '✅ متصل بالمودل. يعمل الآن <b>وضع المراجعة المحلي</b> من ملفات المنهج؛ لإضافة حلّ حر بالذكاء الاصطناعي ضع <code>AI_API_KEY</code> في <code>.env</code> وأعد التشغيل.';
+    banner.innerHTML = '✅ متصل بالمودل. يعمل الآن <b>وضع المراجعة المحلي</b> من ملفات المنهج؛ لتفعيل الحلّ الحر بالذكاء الاصطناعي افتح «الإعدادات والحالة» وأضف مفتاح Gemini/OpenAI/Groq.';
   } else {
     banner.classList.add('hidden');
   }
@@ -186,11 +205,31 @@ $('#btnTestMoodle').addEventListener('click', async ()=>{
   $('#testMoodleResult').className = r.ok ? 'muted ok' : 'muted bad';
 });
 
+$('#btnSaveAi').addEventListener('click', async ()=>{
+  const body = {
+    provider: $('#aiProvider').value,
+    apiKey: $('#aiKey').value.trim(),
+    model: $('#aiModel').value.trim(),
+    baseUrl: $('#aiBaseUrl').value.trim()
+  };
+  $('#aiStatus').textContent = 'جارٍ الحفظ...';
+  const r = await api('/api/ai-config', { method:'POST', body: JSON.stringify(body) });
+  $('#aiStatus').textContent = r.ok ? (r.aiConfigured ? '✅ تم الحفظ وتفعيل AI' : 'تم الحفظ (بدون مفتاح)') : ('فشل: '+(r.error||''));
+  toast(r.ok ? (r.aiConfigured ? 'تم تفعيل الذكاء الاصطناعي' : 'تم حفظ الإعدادات') : 'فشل الحفظ');
+  loadStatus();
+});
+$('#aiProvider').addEventListener('change', ()=>{
+  const p = $('#aiProvider').value;
+  $('#aiModel').placeholder = p==='gemini' ? 'gemini-2.5-flash' : p==='groq' ? 'llama-3.1-8b-instant' : 'gpt-4o-mini';
+});
+
 $('#btnSaveSettings').addEventListener('click', async ()=>{
   const body = {
     autoSolve: $('#autoSolve').checked,
     pollMinutes: Number($('#pollMinutes').value || 5)
   };
+  const apiBase = $('#apiBase').value.trim().replace(/\/+$/, '');
+  localStorage.setItem('moodle_api_base', apiBase);
   const r = await api('/api/settings', { method:'POST', body: JSON.stringify(body) });
   $('#settingsStatus').textContent = r.ok ? 'تم الحفظ' : ('فشل: '+(r.error||''));
   toast(r.ok ? 'تم حفظ الإعدادات' : 'فشل الحفظ');
@@ -272,8 +311,10 @@ $('#btnLibUpload').addEventListener('click', async ()=>{
 setInterval(()=>{ $('#clock').textContent = new Date().toLocaleString('ar-EG'); }, 1000);
 
 (async function init(){
+  const qp = new URLSearchParams(location.search);
+  if(qp.get('api')) localStorage.setItem('moodle_api_base', qp.get('api').replace(/\/+$/, ''));
   $('#clock').textContent = new Date().toLocaleString('ar-EG');
-  try { await navigator.serviceWorker?.register('/sw.js'); } catch {}
+  try { await navigator.serviceWorker?.register('./sw.js'); } catch {}
   await loadStatus();
   await loadEvents();
   // auto refresh events every 2 min while open

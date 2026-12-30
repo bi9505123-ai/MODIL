@@ -9,10 +9,11 @@ self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
   const title = data.title || 'مساعد مودل الأقصى';
+  const iconUrl = new URL('icons/icon.svg', self.location).toString();
   const options = {
     body: data.body || '',
-    icon: '/icons/icon.svg',
-    badge: '/icons/icon.svg',
+    icon: iconUrl,
+    badge: iconUrl,
     dir: 'rtl',
     lang: 'ar',
     vibrate: [100, 50, 100],
@@ -25,11 +26,11 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const data = event.notification.data || {};
-  let url = data.url || '/';
+  let url = data.url || './';
   if (event.action === 'solve' && data.eventId) {
     url = `/?solve=${encodeURIComponent(data.eventId)}#event-${encodeURIComponent(data.eventId)}`;
   } else if (event.action === 'open') {
-    url = data.url || '/';
+    url = data.url || './';
   }
   event.waitUntil((async () => {
     const all = await clients.matchAll({ type: 'window', includeUncontrolled: true });

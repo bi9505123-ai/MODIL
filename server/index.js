@@ -7,6 +7,7 @@ import { loadDb, saveDb } from './store.js';
 import { startScheduler, pollOnce, testConnection } from './scheduler.js';
 import { addSubscription, getPublicKey, vapidConfigured, ensureVapid } from './push.js';
 import { solveWithAI, aiConfigured, readTextFileIfAny } from './ai.js';
+import { getAiSettings, saveAiSettings } from './ai-config.js';
 import { isExamOrQuiz, isAssignment } from './moodle.js';
 import { listFiles, addFile, removeFile, reindex, search as searchLibrary } from './library.js';
 
@@ -17,6 +18,14 @@ const DATA_DIR = path.join(ROOT, 'data');
 
 const app = express();
 app.use(express.json({ limit: '40mb' }));
+// Allow a hosted copy of the frontend (e.g. GitHub Pages / Firebase) to call this server
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-app-pin');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
 
 // --- simple auth (single-user personal app) ---
 const APP_PIN = process.env.APP_PIN || ''; // optional
@@ -38,6 +47,9 @@ app.get('/api/status', requirePin, async (req, res) => {
     hasMoodlePassword: !!process.env.MOODLE_PASSWORD,
     hasMoodleToken: !!process.env.MOODLE_TOKEN,
     aiConfigured: aiConfigured(),
+    aiProvider: getAiSettings().provider,
+    aiModel: getAiSettings().model,
+    aiKeyMasked: getAiSettings().apiKey ? mask(getAiSettings().apiKey) : '',
     vapidConfigured: vapidConfigured(),
     vapidPublicKey: getPublicKey(),
     lastPollAt: db.lastPollAt,
@@ -45,6 +57,25 @@ app.get('/api/status', requirePin, async (req, res) => {
     settings: db.settings,
     counts: { events: Object.keys(db.events).length, subs: (db.pushSubs||[]).length, solves: Object.keys(db.solves||{}).length, libraryFiles: listFiles().length }
   });
+});
+
+// --- AI model settings (saved locally, like the ICT site) ---
+app.get('/api/ai-config', requirePin, (req, res) => {
+  const s = getAiSettings();
+  res.json({ ok: true, settings: { ...s, apiKey: s.apiKey ? mask(s.apiKey) : '' }, hasKey: !!s.apiKey || aiConfigured() });
+});
+app.post('/api/ai-config', requirePin, (req, res) => {
+  try {
+    const { provider, apiKey, model, baseUrl } = req.body || {};
+    const patch = {};
+    if (provider) patch.provider = provider;
+    if (typeof apiKey === 'string' && apiKey.trim() && !/^\*+$/.test(apiKey.trim())) patch.apiKey = apiKey.trim();
+    if (apiKey === '') patch.apiKey = '';
+    if (model) patch.model = model.trim();
+    if (typeof baseUrl === 'string') patch.baseUrl = baseUrl.trim();
+    const saved = saveAiSettings(patch);
+    res.json({ ok: true, settings: { ...saved, apiKey: saved.apiKey ? mask(saved.apiKey) : '' }, aiConfigured: aiConfigured() });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 
 // --- course files library ---

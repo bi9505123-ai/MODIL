@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0f766e" />
   <title>مساعد مودل الأقصى</title>
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <style>
     :root{--bg:#f6fbfa;--card:#ffffff;--ink:#133;--muted:#5b7070;--accent:#0f766e;--accent2:#115e59;--danger:#b91c1c;--warn:#b45309;--ok:#15803d;--line:#d9e7e5;--chip:#ecf7f5}
     *{box-sizing:border-box} body{margin:0;font-family:Tahoma,Arial,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);}
@@ -153,8 +153,31 @@
         </div>
       </div>
       <div class="card">
+        <div style="font-weight:700;margin-bottom:6px">موديل الذكاء الاصطناعي (مثل موقع ICT)</div>
+        <div class="smallnote">اختر المزوّد والصق مفتاحك الشخصي؛ يُحفظ محلياً على جهازك فقط في <code>data/ai-config.json</code> ولا يُرفع إلى GitHub.</div>
+        <label>المزوّد</label>
+        <select id="aiProvider" style="width:100%;padding:10px;border:1px solid #cfdedd;border-radius:10px;font-size:14px">
+          <option value="gemini">Google Gemini (مجاني غالباً)</option>
+          <option value="openai">OpenAI (GPT)</option>
+          <option value="groq">Groq (سريع/مجاني)</option>
+          <option value="custom">مزوّد آخر متوافق مع OpenAI</option>
+        </select>
+        <label>مفتاح API</label>
+        <input type="password" id="aiKey" placeholder="AIza... أو sk-... أو gsk_..." autocomplete="off" />
+        <label>اسم الموديل (اتركه فارغاً للافتراضي)</label>
+        <input type="text" id="aiModel" placeholder="مثال: gemini-2.5-flash أو gpt-4o-mini" />
+        <label>رابط API (فقط للمزوّد الآخر، اختياري)</label>
+        <input type="text" id="aiBaseUrl" placeholder="https://api.example.com/v1" />
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="btnSaveAi">حفظ مفتاح AI</button>
+          <span class="muted" id="aiStatus"></span>
+        </div>
+      </div>
+      <div class="card">
         <div style="font-weight:700;margin-bottom:6px">إعدادات</div>
         <label><input type="checkbox" id="autoSolve"> حل تلقائي للاختبارات الجديدة (تجريبي — الافتراضي: إيقاف، الأفضل أن تطلب الحل بأمر)</label>
+        <label>رابط الخادم (اتركه فارغاً إذا التطبيق من نفس الخادم؛ أو ضع رابط خادمك إن استضفت الواجهة في موقع آخر)</label>
+        <input type="text" id="apiBase" placeholder="مثال: https://my-server.example.com" />
         <label>فحص المودل كل (دقائق)</label>
         <input type="text" id="pollMinutes" value="5" style="max-width:120px" />
         <div class="row" style="margin-top:10px">
@@ -169,7 +192,7 @@
           - يقرأ أحداث المودل (اختبارات/واجبات/محتوى) عبر Moodle Web Service.<br>
           - يخزّن بيانات الدخول في ملف <code>.env</code> على الخادم فقط (لا تُرفع للمتصفح).<br>
           - عند وصول اختبار: يصلك إشعار وفيه زر "حلّه الآن" أو "أنا بحلّه".<br>
-          - ميزة "الحل" تستخدم موديل AI تضبطه أنت بمفتاحك (OpenAI أو أي مزود متوافق).
+          - ميزة "الحل" تستخدم موديل AI تضبطه أنت من صفحة الإعدادات (Gemini / OpenAI / Groq / مزوّد متوافق)، أو وضع المراجعة المحلي من ملفات المنهج بدون مفتاح.
         </div>
       </div>
     </section>
@@ -183,6 +206,6 @@
   </footer>
   <div id="toast"></div>
 
-  <script src="/app.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

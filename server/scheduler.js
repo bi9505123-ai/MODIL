@@ -74,7 +74,7 @@ async function notifyForEvent(db, ev, kind) {
   const payload = {
     title,
     body,
-    url: '/#event-' + id,
+    url: './#event-' + id,
     eventId: id,
     type,
     kind,
@@ -93,7 +93,7 @@ async function notifyForEvent(db, ev, kind) {
     });
     db.solves[id] = { status: res.ok ? 'done' : 'needs_config', answer: res.answer, createdAt: new Date().toISOString(), mode: 'auto' };
     saveDb(db);
-    await sendPushToAll({ title: '🤖 تم تجهيز حل للاختبار', body: `${ev.name}\nافتح التطبيق لعرض الحل.`, url: '/#event-' + id, eventId: id, type: 'solution' });
+    await sendPushToAll({ title: '🤖 تم تجهيز حل للاختبار', body: `${ev.name}\nافتح التطبيق لعرض الحل.`, url: './#event-' + id, eventId: id, type: 'solution' });
   }
 
   saveDb(db);
