@@ -1,6 +1,10 @@
 ﻿# بيانات حساسة / محلية - لا ترفع
 .env
 node_modules/
+apk/node_modules/
+apk/android/.gradle/
+apk/android/build/
+apk/android/app/build/
 data/
 *.log
 *.tmp
