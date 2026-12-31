@@ -63,6 +63,7 @@ async function loadStatus(){
   $('#autoSyncCourseFiles').checked = s.settings?.autoSyncCourseFiles !== false;
   $('#pollMinutes').value = s.settings?.pollMinutes || 5;
   $('#apiBase').value = getApiBase();
+  $('#apkLink').href = getApiBase() + '/download-apk';
   try {
     const ai = await api('/api/ai-config');
     if(ai.ok){

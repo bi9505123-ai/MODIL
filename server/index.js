@@ -247,6 +247,15 @@ app.get('/api/solves/:eventId', requirePin, (req, res) => {
   res.json({ ok: true, solve: db.solves[String(req.params.eventId)] || null });
 });
 
+// Download the built Android APK (direct link for phone/PC)
+app.get('/download-apk', (req, res) => {
+  const apkPath = path.join(ROOT, 'apk', 'moodle-aqsa-assistant.apk');
+  if (!fs.existsSync(apkPath)) return res.status(404).send('APK not built yet. Run apk\\build-apk.bat');
+  res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+  res.setHeader('Content-Disposition', 'attachment; filename="moodle-aqsa-assistant.apk"');
+  res.sendFile(apkPath);
+});
+
 // serve app
 app.use(express.static(APP_DIR, { extensions: ['html'] }));
 app.get('*', (req, res) => {
