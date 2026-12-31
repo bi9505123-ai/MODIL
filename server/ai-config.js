@@ -9,7 +9,7 @@ const FILE = path.join(DATA_DIR, 'ai-config.json');
 const DEFAULTS = {
   provider: 'gemini',       // gemini | openai | groq | custom
   apiKey: '',
-  model: 'gemini-2.5-flash',
+  model: 'gemini-3.5-flash-lite',
   baseUrl: ''
 };
 
@@ -24,7 +24,7 @@ export function saveAiSettings(patch) {
   const cur = getAiSettings();
   const next = { ...cur, ...patch };
   if (patch.provider && !patch.model) {
-    if (patch.provider === 'gemini') next.model = 'gemini-2.5-flash';
+    if (patch.provider === 'gemini') next.model = 'gemini-3.5-flash-lite';
     else if (patch.provider === 'groq') next.model = 'llama-3.1-8b-instant';
     else if (patch.provider === 'openai') next.model = 'gpt-4o-mini';
   }
@@ -41,7 +41,7 @@ export function effectiveConfig() {
       return {
         provider: 'gemini',
         apiKey: s.apiKey.trim(),
-        model: s.model || 'gemini-2.5-flash',
+        model: s.model || 'gemini-3.5-flash-lite',
         baseUrl: base || 'https://generativelanguage.googleapis.com/v1beta'
       };
     }

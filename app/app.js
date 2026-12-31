@@ -229,7 +229,7 @@ $('#btnSaveAi').addEventListener('click', async ()=>{
 });
 $('#aiProvider').addEventListener('change', ()=>{
   const p = $('#aiProvider').value;
-  $('#aiModel').placeholder = p==='gemini' ? 'gemini-2.5-flash' : p==='groq' ? 'llama-3.1-8b-instant' : 'gpt-4o-mini';
+  $('#aiModel').placeholder = p==='gemini' ? 'gemini-3.5-flash-lite' : p==='groq' ? 'llama-3.1-8b-instant' : 'gpt-4o-mini';
 });
 
 $('#btnSaveSettings').addEventListener('click', async ()=>{
