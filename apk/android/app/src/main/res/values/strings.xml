@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">مساعد مودل الأقصى</string>
-    <string name="title_activity_main">مساعد مودل الأقصى</string>
+    <string name="app_name">حل اختبارات أحمد</string>
+    <string name="title_activity_main">حل اختبارات أحمد</string>
     <string name="package_name">ps.edu.alaqsa.moodleassistant</string>
     <string name="custom_url_scheme">ps.edu.alaqsa.moodleassistant</string>
 </resources>

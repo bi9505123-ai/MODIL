@@ -8,7 +8,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
-  const title = data.title || 'مساعد مودل الأقصى';
+  const title = data.title || 'حل اختبارات أحمد';
   const iconUrl = new URL('icons/icon.svg', self.location).toString();
   const options = {
     body: data.body || '',

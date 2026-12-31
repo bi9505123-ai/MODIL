@@ -1,6 +1,6 @@
 ﻿{
   "appId": "ps.edu.alaqsa.moodleassistant",
-  "appName": "مساعد مودل الأقصى",
+  "appName": "حل اختبارات أحمد",
   "webDir": "../app",
   "server": {
     "androidScheme": "http",
